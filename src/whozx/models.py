@@ -62,18 +62,6 @@ class RDAPReport(BaseModel):
     error: str = ""
 
 
-class Summary(BaseModel):
-    """Summary status for downstream UX and exit code decisions."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    dns_success: bool
-    rdap_success: bool
-    partial_failure: bool
-    notes: list[str] = Field(default_factory=list)
-    exit_code: int = Field(ge=0, le=1)
-
-
 class DomainReportOutput(BaseModel):
     """Canonical output payload for text and JSON modes."""
 
@@ -82,7 +70,6 @@ class DomainReportOutput(BaseModel):
     domain: DomainMetadata
     dns: DNSRecordSet
     rdap: RDAPReport
-    summary: Summary
 
 
 def report_to_json(report: DomainReportOutput) -> str:

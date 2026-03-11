@@ -14,7 +14,6 @@ from whozx.models import (
     DomainReportOutput,
     QueryInput,
     RDAPReport,
-    Summary,
 )
 from whozx.rdap_client import RDAPClient
 
@@ -44,8 +43,6 @@ def build_domain_report(
         retry_delay_seconds=query_input.retry_delay_seconds,
     )
 
-    summary = _build_summary(dns_report=dns_report, rdap_report=rdap_report)
-
     domain_metadata = DomainMetadata(
         input_domain=input_domain,
         registrable_domain=registrable_domain,
@@ -58,32 +55,15 @@ def build_domain_report(
         domain=domain_metadata,
         dns=dns_report,
         rdap=rdap_report,
-        summary=summary,
     )
 
 
-def _build_summary(dns_report: DNSRecordSet, rdap_report: RDAPReport) -> Summary:
-    dns_success = _dns_success(dns_report)
-    rdap_success = rdap_report.error == ""
-    partial_failure = not (dns_success and rdap_success)
-    exit_code = 0 if dns_success or rdap_success else 1
+def report_exit_code(report: DomainReportOutput) -> int:
+    """Map report contents to the CLI exit code."""
 
-    notes: list[str] = []
-    if dns_report.errors:
-        notes.append(
-            "DNS partial failures: "
-            + ", ".join(sorted(dns_report.errors.keys()))
-        )
-    if rdap_report.error:
-        notes.append(f"RDAP failed: {rdap_report.error}")
-
-    return Summary(
-        dns_success=dns_success,
-        rdap_success=rdap_success,
-        partial_failure=partial_failure,
-        notes=notes,
-        exit_code=exit_code,
-    )
+    dns_success = _dns_success(report.dns)
+    rdap_success = report.rdap.error == ""
+    return 0 if dns_success or rdap_success else 1
 
 
 def _dns_success(dns_report: DNSRecordSet) -> bool:

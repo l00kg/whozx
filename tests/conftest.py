@@ -12,7 +12,6 @@ from whozx.models import (
     DomainMetadata,
     DomainReportOutput,
     RDAPReport,
-    Summary,
 )
 
 
@@ -28,7 +27,6 @@ def make_report() -> Callable[..., DomainReportOutput]:
         is_transformed: bool = False,
         dns: DNSRecordSet | None = None,
         rdap: RDAPReport | None = None,
-        summary: Summary | None = None,
     ) -> DomainReportOutput:
         dns_report = dns or DNSRecordSet(a=["93.184.216.34"], ns=["a.iana-servers.net"])
         rdap_report = rdap or RDAPReport(
@@ -41,13 +39,6 @@ def make_report() -> Callable[..., DomainReportOutput]:
             country="US",
             error="",
         )
-        summary_report = summary or Summary(
-            dns_success=True,
-            rdap_success=True,
-            partial_failure=False,
-            notes=[],
-            exit_code=0,
-        )
         return DomainReportOutput(
             domain=DomainMetadata(
                 input_domain=input_domain,
@@ -58,7 +49,6 @@ def make_report() -> Callable[..., DomainReportOutput]:
             ),
             dns=dns_report,
             rdap=rdap_report,
-            summary=summary_report,
         )
 
     return _make

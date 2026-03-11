@@ -18,7 +18,7 @@ from whozx.errors import WhozxError
 from whozx.formatters import format_json_report, render_text_report
 from whozx.input_parser import read_raw_input
 from whozx.models import QueryInput
-from whozx.report import build_domain_report
+from whozx.report import build_domain_report, report_exit_code
 
 app = typer.Typer(add_completion=False, no_args_is_help=False)
 
@@ -73,7 +73,7 @@ def query(
         else:
             render_text_report(console, report)
 
-        raise typer.Exit(code=report.summary.exit_code)
+        raise typer.Exit(code=report_exit_code(report))
     except WhozxError as exc:
         console.print(f"[red]{exc}[/red]")
         raise typer.Exit(code=exc.exit_code) from exc

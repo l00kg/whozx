@@ -5,20 +5,15 @@ from __future__ import annotations
 from typer.testing import CliRunner
 
 from whozx.cli import app
-from whozx.models import Summary
+from whozx.models import DNSRecordSet, RDAPReport
 
 runner = CliRunner()
 
 
 def test_exit_code_zero_when_partial_success(monkeypatch, make_report):
     report = make_report(
-        summary=Summary(
-            dns_success=True,
-            rdap_success=False,
-            partial_failure=True,
-            notes=["rdap failed"],
-            exit_code=0,
-        )
+        dns=DNSRecordSet(a=["93.184.216.34"]),
+        rdap=RDAPReport(error="rdap failed"),
     )
     monkeypatch.setattr("whozx.cli.build_domain_report", lambda query_input: report)
 
@@ -29,13 +24,18 @@ def test_exit_code_zero_when_partial_success(monkeypatch, make_report):
 
 def test_exit_code_non_zero_when_all_sources_fail(monkeypatch, make_report):
     report = make_report(
-        summary=Summary(
-            dns_success=False,
-            rdap_success=False,
-            partial_failure=True,
-            notes=["dns failed", "rdap failed"],
-            exit_code=1,
-        )
+        dns=DNSRecordSet(
+            errors={
+                "A": "timeout",
+                "AAAA": "timeout",
+                "NS": "timeout",
+                "MX": "timeout",
+                "TXT": "timeout",
+                "CAA": "timeout",
+                "SOA": "timeout",
+            }
+        ),
+        rdap=RDAPReport(error="rdap failed"),
     )
     monkeypatch.setattr("whozx.cli.build_domain_report", lambda query_input: report)
 

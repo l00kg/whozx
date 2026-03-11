@@ -52,18 +52,6 @@ def render_text_report(console: Console, report: DomainReportOutput) -> None:
     rdap_table.add_row("Country", _scalar_value(report.rdap.country))
     rdap_table.add_row("Error", _scalar_value(report.rdap.error))
     console.print(rdap_table)
-    console.print()
-
-    console.print("Summary", style="cyan")
-    summary_table = Table(show_header=False, box=None, pad_edge=False)
-    summary_table.add_column("Field", style="bold")
-    summary_table.add_column("Value")
-    summary_table.add_row("DNS Success", str(report.summary.dns_success))
-    summary_table.add_row("RDAP Success", str(report.summary.rdap_success))
-    summary_table.add_row("Partial Failure", str(report.summary.partial_failure))
-    summary_table.add_row("Notes", _join_values(report.summary.notes))
-    summary_table.add_row("Exit Code", str(report.summary.exit_code))
-    console.print(summary_table)
 
 
 def format_json_report(report: DomainReportOutput) -> str:

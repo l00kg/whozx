@@ -7,22 +7,25 @@ import json
 from typer.testing import CliRunner
 
 from whozx.cli import app
-from whozx.models import DNSRecordSet, RDAPReport, Summary
+from whozx.models import DNSRecordSet, RDAPReport
 
 runner = CliRunner()
 
 
 def test_cli_json_output_has_stable_keys(monkeypatch, make_report):
     report = make_report(
-        dns=DNSRecordSet(),
-        rdap=RDAPReport(),
-        summary=Summary(
-            dns_success=False,
-            rdap_success=False,
-            partial_failure=True,
-            notes=["all sources failed"],
-            exit_code=1,
+        dns=DNSRecordSet(
+            errors={
+                "A": "timeout",
+                "AAAA": "timeout",
+                "NS": "timeout",
+                "MX": "timeout",
+                "TXT": "timeout",
+                "CAA": "timeout",
+                "SOA": "timeout",
+            }
         ),
+        rdap=RDAPReport(error="rdap failed"),
     )
     monkeypatch.setattr("whozx.cli.build_domain_report", lambda query_input: report)
 
@@ -30,6 +33,6 @@ def test_cli_json_output_has_stable_keys(monkeypatch, make_report):
 
     assert result.exit_code == 1
     payload = json.loads(result.stdout)
-    assert set(payload.keys()) == {"domain", "dns", "rdap", "summary"}
+    assert set(payload.keys()) == {"domain", "dns", "rdap"}
     assert payload["dns"]["a"] == []
     assert payload["rdap"]["registrar"] == ""

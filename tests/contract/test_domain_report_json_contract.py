@@ -11,9 +11,7 @@ from typer.testing import CliRunner
 from whozx.cli import app
 
 runner = CliRunner()
-CONTRACT_PATH = Path(
-    "/whozx/specs/001-tld-domain-report/contracts/domain-report.openapi.yaml"
-)
+CONTRACT_PATH = Path("/whozx/specs/001-whozx-cli-spec/spec.md")
 
 
 def test_json_output_conforms_to_required_contract_shape(monkeypatch, make_report):
@@ -26,7 +24,7 @@ def test_json_output_conforms_to_required_contract_shape(monkeypatch, make_repor
 
     schema = {
         "type": "object",
-        "required": ["domain", "dns", "rdap", "summary"],
+        "required": ["domain", "dns", "rdap"],
         "properties": {
             "domain": {
                 "type": "object",
@@ -55,20 +53,10 @@ def test_json_output_conforms_to_required_contract_shape(monkeypatch, make_repor
                     "error",
                 ],
             },
-            "summary": {
-                "type": "object",
-                "required": [
-                    "dns_success",
-                    "rdap_success",
-                    "partial_failure",
-                    "notes",
-                    "exit_code",
-                ],
-            },
         },
     }
     validate(instance=payload, schema=schema)
 
     contract_text = CONTRACT_PATH.read_text(encoding="utf-8")
-    assert "/v1/domain-reports" in contract_text
-    assert "required: [domain, dns, rdap, summary]" in contract_text
+    assert "system MUST provide a JSON structured output mode" in contract_text
+    assert "summary" not in json.dumps(payload)

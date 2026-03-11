@@ -30,4 +30,5 @@ echo "example.com" | python main.py
 - Extracts registrable domain for subdomain input.
 - Returns partial results when one source fails.
 - Uses explicit missing-value placeholders in text mode.
+- JSON output contains `domain`, `dns`, and `rdap` sections only.
 - Returns exit code `0` when at least one data source succeeds; otherwise `1`.
