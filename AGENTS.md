@@ -22,6 +22,7 @@ cd src [ONLY COMMANDS FOR ACTIVE TECHNOLOGIES][ONLY COMMANDS FOR ACTIVE TECHNOLO
 Python 3.14: Follow standard conventions
 
 ## Recent Changes
+- 002-select-nameserver: Added Python 3.14 + Typer, Rich, Pydantic v2, dnspython, tld
 
 - 001-tld-domain-report: Added Python 3.14 + Typer, Rich, Pydantic v2, dnspython, tld
 

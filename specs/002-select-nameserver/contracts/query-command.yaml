@@ -1,0 +1,47 @@
+command: whozx
+summary: Query DNS and RDAP data for one domain, optionally using a selected DNS resolver.
+invocation:
+  pattern: "whozx [-r RESOLVER] [--json] [--retry N] [--retry-delay SECONDS] <domain>"
+options:
+  - name: resolver
+    short: -r
+    value_name: RESOLVER
+    required: false
+    description: DNS resolver override in the format "[ip/hostname][:port]".
+    accepted_values:
+      - ipv4
+      - ipv6
+      - hostname
+      - ipv4_with_port
+      - ipv6_with_port
+      - hostname_with_port
+    default_behavior: Use the system resolver path when omitted.
+    validation_failures:
+      - malformed resolver value
+      - empty resolver value
+output:
+  text:
+    requirements:
+      - show whether the default resolver or an override was used
+      - show the effective resolver value when -r is provided
+      - preserve existing DNS and RDAP sections
+      - show DNS errors explicitly when the selected resolver fails
+  json:
+    top_level_keys:
+      - domain
+      - resolver
+      - dns
+      - rdap
+    resolver_object:
+      required_fields:
+        - mode
+        - display_value
+      optional_fields:
+        - host
+        - port
+exit_codes:
+  "0": At least one primary data source succeeded.
+  "1": All primary data sources failed, or input validation failed.
+failure_behavior:
+  malformed_resolver: fail before lookup with actionable validation feedback
+  unreachable_resolver: preserve RDAP result if available and record DNS lookup failures explicitly
