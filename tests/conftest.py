@@ -9,6 +9,7 @@ import pytest
 
 from whozx.models import (
     DNSRecordSet,
+    DNSResolverSelection,
     DomainMetadata,
     DomainReportOutput,
     RDAPReport,
@@ -27,6 +28,7 @@ def make_report() -> Callable[..., DomainReportOutput]:
         is_transformed: bool = False,
         dns: DNSRecordSet | None = None,
         rdap: RDAPReport | None = None,
+        resolver: DNSResolverSelection | None = None,
     ) -> DomainReportOutput:
         dns_report = dns or DNSRecordSet(a=["93.184.216.34"], ns=["a.iana-servers.net"])
         rdap_report = rdap or RDAPReport(
@@ -39,6 +41,10 @@ def make_report() -> Callable[..., DomainReportOutput]:
             country="US",
             error="",
         )
+        resolver_report = resolver or DNSResolverSelection(
+            mode="default",
+            display_value="system-default",
+        )
         return DomainReportOutput(
             domain=DomainMetadata(
                 input_domain=input_domain,
@@ -47,6 +53,7 @@ def make_report() -> Callable[..., DomainReportOutput]:
                 input_source=input_source,
                 query_time_utc=datetime.now(UTC),
             ),
+            resolver=resolver_report,
             dns=dns_report,
             rdap=rdap_report,
         )

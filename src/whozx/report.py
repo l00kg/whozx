@@ -4,16 +4,16 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from whozx.config import DNS_RECORD_TYPES
+from whozx.config import DEFAULT_DNS_PORT, DEFAULT_RESOLVER_DISPLAY, DNS_RECORD_TYPES
 from whozx.dns_client import DNSClient
 from whozx.extract import resolve_registrable_domain
-from whozx.input_parser import validate_ascii_domain
+from whozx.input_parser import parse_dns_server_override, validate_ascii_domain
 from whozx.models import (
     DNSRecordSet,
+    DNSResolverSelection,
     DomainMetadata,
     DomainReportOutput,
     QueryInput,
-    RDAPReport,
 )
 from whozx.rdap_client import RDAPClient
 
@@ -27,8 +27,9 @@ def build_domain_report(
 
     input_domain = validate_ascii_domain(query_input.raw_input)
     registrable_domain, transformed = resolve_registrable_domain(input_domain)
+    resolver_selection = _build_resolver_selection(query_input.dns_server_raw)
 
-    dns_lookup = dns_client or DNSClient()
+    dns_lookup = dns_client or _dns_client_for_selection(resolver_selection)
     rdap_lookup = rdap_client or RDAPClient()
 
     dns_report = dns_lookup.query_domain(
@@ -53,9 +54,36 @@ def build_domain_report(
 
     return DomainReportOutput(
         domain=domain_metadata,
+        resolver=resolver_selection,
         dns=dns_report,
         rdap=rdap_report,
     )
+
+
+def _build_resolver_selection(dns_server_raw: str) -> DNSResolverSelection:
+    parsed = parse_dns_server_override(dns_server_raw or None)
+    if parsed is None:
+        return DNSResolverSelection(
+            mode="default",
+            display_value=DEFAULT_RESOLVER_DISPLAY,
+        )
+
+    host, port, display = parsed
+    return DNSResolverSelection(
+        mode="override",
+        host=host,
+        port=port,
+        display_value=display,
+    )
+
+
+def _dns_client_for_selection(selection: DNSResolverSelection) -> DNSClient:
+    if selection.mode == "override":
+        return DNSClient(
+            resolver_host=selection.host,
+            resolver_port=selection.port or DEFAULT_DNS_PORT,
+        )
+    return DNSClient()
 
 
 def report_exit_code(report: DomainReportOutput) -> int:

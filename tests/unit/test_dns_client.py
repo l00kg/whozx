@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import socket
+
 import dns.exception
 
 from whozx.dns_client import DNSClient
@@ -39,3 +41,55 @@ def test_query_domain_when_all_queries_fail(monkeypatch):
     assert report.a == []
     assert report.ns == []
     assert len(report.errors) == 7
+
+
+def test_query_domain_uses_override_resolver_ips(monkeypatch):
+    client = DNSClient(resolver_host="resolver.test", resolver_port=5353)
+
+    monkeypatch.setattr(
+        client,
+        "_resolve_nameserver_ips",
+        lambda host: ["1.1.1.1", "8.8.8.8"],
+    )
+    monkeypatch.setattr(client, "_query_record", lambda domain, record_type: [])
+
+    client.query_domain("example.com")
+
+    assert client.resolver.nameservers == ["1.1.1.1", "8.8.8.8"]
+    assert client.resolver.nameserver_ports["1.1.1.1"] == 5353
+    assert client.resolver.nameserver_ports["8.8.8.8"] == 5353
+
+
+def test_query_domain_reports_override_resolution_error(monkeypatch):
+    client = DNSClient(resolver_host="resolver.test", resolver_port=53)
+
+    def fail_resolve(host: str):
+        raise OSError("name resolution failed")
+
+    monkeypatch.setattr(client, "_resolve_nameserver_ips", fail_resolve)
+
+    report = client.query_domain("example.com")
+
+    assert report.a == []
+    assert report.mx == []
+    assert "resolver.test:53" in report.errors["a"]
+
+
+def test_resolve_nameserver_ips_keeps_ip_literal():
+    assert DNSClient._resolve_nameserver_ips("8.8.8.8") == ["8.8.8.8"]
+
+
+def test_resolve_nameserver_ips_uses_socket_for_hostname(monkeypatch):
+    def fake_getaddrinfo(host: str, port, type: int):
+        assert host == "google.dns"
+        assert port is None
+        assert type == socket.SOCK_DGRAM
+        return [
+            (socket.AF_INET, socket.SOCK_DGRAM, 0, "", ("8.8.8.8", 0)),
+            (socket.AF_INET, socket.SOCK_DGRAM, 0, "", ("8.8.4.4", 0)),
+            (socket.AF_INET, socket.SOCK_DGRAM, 0, "", ("8.8.8.8", 0)),
+        ]
+
+    monkeypatch.setattr(socket, "getaddrinfo", fake_getaddrinfo)
+
+    assert DNSClient._resolve_nameserver_ips("google.dns") == ["8.8.8.8", "8.8.4.4"]

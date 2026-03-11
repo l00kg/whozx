@@ -33,6 +33,7 @@ def test_cli_json_output_has_stable_keys(monkeypatch, make_report):
 
     assert result.exit_code == 1
     payload = json.loads(result.stdout)
-    assert set(payload.keys()) == {"domain", "dns", "rdap"}
+    assert set(payload.keys()) == {"domain", "resolver", "dns", "rdap"}
+    assert payload["resolver"]["mode"] == "default"
     assert payload["dns"]["a"] == []
     assert payload["rdap"]["registrar"] == ""

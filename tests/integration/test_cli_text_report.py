@@ -19,4 +19,6 @@ def test_cli_text_report_sections(monkeypatch, make_report):
     assert "Domain/Query Time" in result.stdout
     assert "DNS Records" in result.stdout
     assert "RDAP" in result.stdout
+    assert "Resolver Mode" in result.stdout
+    assert "DNS Resolver" in result.stdout
     assert "Summary" not in result.stdout

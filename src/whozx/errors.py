@@ -27,5 +27,13 @@ class DomainResolutionError(WhozxError):
     """Raised when registrable-domain extraction fails."""
 
 
+class ResolverInputError(InputError):
+    """Raised when the DNS resolver override is malformed."""
+
+
+class ResolverConfigurationError(WhozxError):
+    """Raised when a resolver override cannot be configured."""
+
+
 class UpstreamLookupError(WhozxError):
     """Raised when upstream queries fail irrecoverably."""

@@ -24,7 +24,7 @@ def test_json_output_conforms_to_required_contract_shape(monkeypatch, make_repor
 
     schema = {
         "type": "object",
-        "required": ["domain", "dns", "rdap"],
+        "required": ["domain", "resolver", "dns", "rdap"],
         "properties": {
             "domain": {
                 "type": "object",
@@ -35,6 +35,10 @@ def test_json_output_conforms_to_required_contract_shape(monkeypatch, make_repor
                     "input_source",
                     "query_time_utc",
                 ],
+            },
+            "resolver": {
+                "type": "object",
+                "required": ["mode", "display_value", "host", "port"],
             },
             "dns": {
                 "type": "object",

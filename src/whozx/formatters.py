@@ -21,6 +21,8 @@ def render_text_report(console: Console, report: DomainReportOutput) -> None:
     domain_table.add_row("Registrable Domain", report.domain.registrable_domain)
     domain_table.add_row("Source", report.domain.input_source)
     domain_table.add_row("Query Time (UTC)", report.domain.query_time_utc.isoformat())
+    domain_table.add_row("Resolver Mode", report.resolver.mode)
+    domain_table.add_row("DNS Resolver", report.resolver.display_value)
     console.print(domain_table)
     console.print()
 

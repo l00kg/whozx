@@ -33,6 +33,14 @@ def query(
         bool,
         typer.Option("--json", "-j", help="Output report as JSON."),
     ] = False,
+    resolver: Annotated[
+        str | None,
+        typer.Option(
+            "--resolver",
+            "-r",
+            help="DNS resolver override in format [ip/hostname][:port].",
+        ),
+    ] = None,
     retry: Annotated[
         int,
         typer.Option(
@@ -62,6 +70,7 @@ def query(
             raw_input=raw_input,
             input_source=source,
             json_output=json_output,
+            dns_server_raw=resolver or "",
             retry_count=retry,
             retry_delay_seconds=retry_delay,
             requested_at_utc=datetime.now(UTC),

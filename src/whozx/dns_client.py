@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import ipaddress
+import socket
+
 import dns.exception
 import dns.resolver
 
-from whozx.config import DEFAULT_TIMEOUT_SECONDS, DNS_RECORD_TYPES
+from whozx.config import DEFAULT_DNS_PORT, DEFAULT_TIMEOUT_SECONDS, DNS_RECORD_TYPES
 from whozx.models import DNSRecordSet
 from whozx.retry import run_with_retry
 
@@ -17,8 +20,22 @@ class DNSClient:
         self,
         resolver: dns.resolver.Resolver | None = None,
         timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS,
+        resolver_host: str | None = None,
+        resolver_port: int = DEFAULT_DNS_PORT,
     ) -> None:
-        self.resolver = resolver or dns.resolver.Resolver()
+        self._resolver_host = resolver_host
+        self._resolver_port = resolver_port
+        self._override_configured = False
+        self._resolver_display = (
+            f"{resolver_host}:{resolver_port}" if resolver_host is not None else ""
+        )
+
+        if resolver is not None:
+            self.resolver = resolver
+        elif resolver_host is not None:
+            self.resolver = dns.resolver.Resolver(configure=False)
+        else:
+            self.resolver = dns.resolver.Resolver()
         self.resolver.timeout = timeout_seconds
         self.resolver.lifetime = timeout_seconds
 
@@ -40,6 +57,13 @@ class DNSClient:
             "soa": [],
         }
         errors: dict[str, str] = {}
+
+        override_error = self._configure_override_resolver()
+        if override_error is not None:
+            for record_type in DNS_RECORD_TYPES:
+                key = record_type.lower()
+                errors[key] = override_error
+            return DNSRecordSet(**result, errors=errors)
 
         for record_type in DNS_RECORD_TYPES:
             key = record_type.lower()
@@ -66,6 +90,42 @@ class DNSClient:
                 result[key] = []
 
         return DNSRecordSet(**result, errors=errors)
+
+    def _configure_override_resolver(self) -> str | None:
+        if self._resolver_host is None or self._override_configured:
+            return None
+
+        try:
+            nameservers = self._resolve_nameserver_ips(self._resolver_host)
+        except OSError as exc:
+            detail = str(exc).strip() or exc.__class__.__name__
+            return f"Resolver {self._resolver_display} failed: {detail}"
+
+        self.resolver.nameservers = nameservers
+        self.resolver.nameserver_ports = {
+            nameserver: self._resolver_port for nameserver in nameservers
+        }
+        self._override_configured = True
+        return None
+
+    @staticmethod
+    def _resolve_nameserver_ips(host: str) -> list[str]:
+        try:
+            ipaddress.ip_address(host)
+            return [host]
+        except ValueError:
+            pass
+
+        candidates: list[str] = []
+        infos = socket.getaddrinfo(host, None, type=socket.SOCK_DGRAM)
+        for info in infos:
+            ip = info[4][0]
+            if ip not in candidates:
+                candidates.append(ip)
+
+        if not candidates:
+            raise OSError(f"No IP addresses resolved for resolver '{host}'.")
+        return candidates
 
     def _query_record(self, domain: str, record_type: str) -> list[str]:
         answers = self.resolver.resolve(

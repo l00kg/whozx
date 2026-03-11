@@ -19,6 +19,8 @@ cd /whozx
 python main.py -r 8.8.8.8 example.com
 python main.py -r google.dns example.com
 python main.py -r 1.1.1.1:5353 example.com
+# Installed script form (equivalent):
+whozx -r 8.8.8.8 example.com
 ```
 
 ## Inspect structured output

@@ -15,6 +15,7 @@ class QueryInput(BaseModel):
     raw_input: str
     input_source: str = Field(pattern="^(arg|stdin)$")
     json_output: bool = False
+    dns_server_raw: str = ""
     retry_count: int = Field(default=0, ge=0, le=5)
     retry_delay_seconds: float = Field(default=0.5, ge=0.0, le=10.0)
     requested_at_utc: datetime
@@ -62,12 +63,24 @@ class RDAPReport(BaseModel):
     error: str = ""
 
 
+class DNSResolverSelection(BaseModel):
+    """Resolver details for DNS lookup execution."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    mode: str = Field(pattern="^(default|override)$")
+    display_value: str
+    host: str = ""
+    port: int | None = Field(default=None, ge=1, le=65535)
+
+
 class DomainReportOutput(BaseModel):
     """Canonical output payload for text and JSON modes."""
 
     model_config = ConfigDict(extra="forbid")
 
     domain: DomainMetadata
+    resolver: DNSResolverSelection
     dns: DNSRecordSet
     rdap: RDAPReport
 
